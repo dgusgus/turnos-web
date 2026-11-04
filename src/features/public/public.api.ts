@@ -7,11 +7,22 @@ import type {
   CrearCitaInput,
   Disponibilidad,
   ItemResponse,
+  PantallaDatos,
   ServicioPublico,
 } from "@/api/types";
 
 // API PÚBLICA: no necesita sesión. Es lo que usa la gente que viene a pedir una cita.
 export const publicApi = {
+  async pantalla() {
+    const { data } = await http.get<ItemResponse<PantallaDatos>>("/public/pantalla");
+    return data.data;
+  },
+
+  // Dirección del canal SSE (lo abre `new EventSource(...)`, que NO pasa por axios).
+  urlEventosPantalla() {
+    return `${http.defaults.baseURL}/public/pantalla/eventos`;
+  },
+
   async servicios() {
     const { data } = await http.get<ItemResponse<ServicioPublico[]>>("/public/servicios");
     return data.data;

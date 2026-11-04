@@ -14,11 +14,13 @@ const menuOpen = ref(false);
 // Para agregar una sección: una línea aquí + una ruta en router/index.ts.
 const links: { to: string; label: string; roles?: Rol[]; exact?: boolean }[] = [
   { to: "/panel", label: "Inicio", exact: true },
+  { to: "/panel/turnos", label: "Turnos" },
   { to: "/panel/citas", label: "Citas" },
   { to: "/panel/servicios", label: "Servicios y horarios", roles: ["ADMIN"] },
   { to: "/panel/dias-no-laborables", label: "Días no laborables", roles: ["ADMIN"] },
   { to: "/panel/users", label: "Usuarios", roles: ["ADMIN"] },
   { to: "/agenda", label: "Agenda pública ↗" },
+  { to: "/pantalla", label: "Pantalla de turnos ↗" },
 ];
 
 const visibleLinks = computed(() => links.filter((l) => !l.roles || auth.hasRole(...l.roles)));

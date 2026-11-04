@@ -25,6 +25,13 @@ onMounted(async () => {
     </p>
 
     <div class="grid gap-4 sm:grid-cols-2">
+      <RouterLink to="/panel/turnos" class="tarjeta p-5 transition hover:border-primary">
+        <h2 class="font-medium">Turnos de hoy</h2>
+        <p class="mt-1 text-sm text-base-content/70">
+          Llama al siguiente, genera turnos de mostrador y haz el check-in de las citas.
+        </p>
+      </RouterLink>
+
       <RouterLink to="/panel/citas" class="tarjeta p-5 transition hover:border-primary">
         <h2 class="font-medium">Citas</h2>
         <p class="mt-1 text-sm text-base-content/70">

@@ -55,6 +55,13 @@ export const router = createRouter({
         },
       ],
     },
+    // Pantalla de la TV de la sala de espera: sin layout, sin login, pantalla completa.
+    {
+      path: "/pantalla",
+      name: "pantalla",
+      component: () => import("@/features/public/PantallaView.vue"),
+      meta: { title: "Pantalla de turnos" },
+    },
     {
       path: "/login",
       component: () => import("@/layouts/AuthLayout.vue"),
@@ -92,6 +99,12 @@ export const router = createRouter({
           meta: { title: "Usuarios", roles: ["ADMIN"] },
         },
         {
+          path: "turnos",
+          name: "turnos",
+          component: () => import("@/features/turnos/TurnosView.vue"),
+          meta: { title: "Turnos", roles: ["ADMIN", "OPERADOR"] },
+        },
+        {
           path: "servicios",
           name: "servicios",
           component: () => import("@/features/servicios/ServiciosView.vue"),
@@ -103,7 +116,6 @@ export const router = createRouter({
           component: () => import("@/features/dias/DiasView.vue"),
           meta: { title: "Días no laborables", roles: ["ADMIN"] },
         },
-        // Próxima sección: turnos (cola del operador).
         {
           path: "forbidden",
           name: "forbidden",

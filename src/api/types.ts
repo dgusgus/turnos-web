@@ -201,3 +201,66 @@ export interface DiaNoLaborable {
   fecha: string; // "2030-11-02"
   motivo: string;
 }
+
+// ---------------------------------------------------------------------------
+// Turnos y cola (Paso 4, personal)
+// ---------------------------------------------------------------------------
+
+export type EstadoTurno =
+  "ESPERANDO" | "LLAMADO" | "ATENDIENDO" | "FINALIZADO" | "NO_SE_PRESENTO" | "CANCELADO";
+
+export type PrioridadTurno = "PREFERENCIAL" | "CITA" | "NORMAL";
+
+export interface Turno {
+  id: string;
+  codigo: string; // "A-007"
+  estado: EstadoTurno;
+  prioridad: PrioridadTurno;
+  origen: "MOSTRADOR" | "WEB" | "CITA";
+  servicio: ServicioResumen & { id: string };
+  ventanilla: { id: string; nombre: string } | null;
+  nombre: string | null;
+  estudiante: string | null;
+  observacion: string | null;
+  cita: { codigo: string; inicio: string } | null;
+  creadoEn: string;
+  llamadoEn: string | null;
+  inicioAtencionEn: string | null;
+  finAtencionEn: string | null;
+}
+
+export interface TurnoNuevoInput {
+  servicioId: string;
+  prioridad: "NORMAL" | "PREFERENCIAL";
+  nombreVisitante: string | null;
+  estudianteReferencia: string | null;
+}
+
+export interface Ventanilla {
+  id: string;
+  nombre: string;
+  servicios: (ServicioResumen & { id: string })[];
+}
+
+// ---------------------------------------------------------------------------
+// Pantalla pública de turnos (Paso 5). Solo datos que ya son públicos en la sala.
+// ---------------------------------------------------------------------------
+
+export interface PantallaVentanilla {
+  id: string;
+  nombre: string;
+  turno: {
+    codigo: string;
+    estado: "LLAMADO" | "ATENDIENDO";
+    servicio: string;
+    llamadoEn: string | null;
+  } | null;
+}
+
+export interface PantallaDatos {
+  sede: { id: string; nombre: string };
+  ahora: string;
+  ventanillas: PantallaVentanilla[];
+  proximos: { codigo: string; servicio: string }[];
+  esperando: number;
+}
