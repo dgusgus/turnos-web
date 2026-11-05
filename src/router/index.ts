@@ -105,6 +105,12 @@ export const router = createRouter({
           meta: { title: "Turnos", roles: ["ADMIN", "OPERADOR"] },
         },
         {
+          path: "ventanillas",
+          name: "ventanillas",
+          component: () => import("@/features/ventanillas/VentanillasView.vue"),
+          meta: { title: "Ventanillas", roles: ["ADMIN"] },
+        },
+        {
           path: "servicios",
           name: "servicios",
           component: () => import("@/features/servicios/ServiciosView.vue"),

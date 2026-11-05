@@ -239,6 +239,7 @@ export interface TurnoNuevoInput {
 export interface Ventanilla {
   id: string;
   nombre: string;
+  activa: boolean;
   servicios: (ServicioResumen & { id: string })[];
 }
 

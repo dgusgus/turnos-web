@@ -17,6 +17,7 @@ const links: { to: string; label: string; roles?: Rol[]; exact?: boolean }[] = [
   { to: "/panel/turnos", label: "Turnos" },
   { to: "/panel/citas", label: "Citas" },
   { to: "/panel/servicios", label: "Servicios y horarios", roles: ["ADMIN"] },
+  { to: "/panel/ventanillas", label: "Ventanillas", roles: ["ADMIN"] },
   { to: "/panel/dias-no-laborables", label: "Días no laborables", roles: ["ADMIN"] },
   { to: "/panel/users", label: "Usuarios", roles: ["ADMIN"] },
   { to: "/agenda", label: "Agenda pública ↗" },
