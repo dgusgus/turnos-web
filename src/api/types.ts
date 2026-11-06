@@ -121,7 +121,7 @@ export interface CrearCitaInput {
   documento: string;
   telefono: string;
   estudianteNombre: string;
-  estudianteCurso: string;
+  estudianteCurso?: string; // solo si el rubro lo pide (colegio: el curso)
   motivo: string;
 }
 
@@ -171,6 +171,7 @@ export interface Servicio {
   duracionMin: number;
   permiteCita: boolean;
   requiereAprobacion: boolean;
+  fichasPorDia: number | null; // null = no entrega fichas
   activo: boolean;
   horarios: Horario[];
   creadoEn: string;
@@ -185,6 +186,7 @@ export interface ServicioInput {
   duracionMin: number;
   permiteCita: boolean;
   requiereAprobacion: boolean;
+  fichasPorDia: number | null;
   activo: boolean;
 }
 
@@ -216,13 +218,14 @@ export interface Turno {
   codigo: string; // "A-007"
   estado: EstadoTurno;
   prioridad: PrioridadTurno;
-  origen: "MOSTRADOR" | "WEB" | "CITA";
+  origen: "MOSTRADOR" | "WEB" | "CITA" | "FICHA";
   servicio: ServicioResumen & { id: string };
   ventanilla: { id: string; nombre: string } | null;
   nombre: string | null;
   estudiante: string | null;
   observacion: string | null;
   cita: { codigo: string; inicio: string } | null;
+  ficha: { codigo: string } | null;
   creadoEn: string;
   llamadoEn: string | null;
   inicioAtencionEn: string | null;
@@ -264,4 +267,62 @@ export interface PantallaDatos {
   ventanillas: PantallaVentanilla[];
   proximos: { codigo: string; servicio: string }[];
   esperando: number;
+}
+
+// ---------------------------------------------------------------------------
+// Fichas: números con cupo limitado por día, sin hora (se entregan en persona)
+// ---------------------------------------------------------------------------
+
+export type EstadoFicha = "ACTIVA" | "EN_COLA" | "ATENDIDA" | "NO_ASISTIO" | "CANCELADA";
+
+export interface Ficha {
+  id: string;
+  codigo: string; // "P-F012"
+  estado: EstadoFicha;
+  fecha: string; // "AAAA-MM-DD": el día para el que vale
+  numero: number;
+  nombre: string;
+  documento: string | null;
+  telefono: string | null;
+  referencia: string | null;
+  servicio: { id: string; nombre: string; prefijo: string };
+  creadoEn: string;
+}
+
+export interface ServicioConFichas {
+  id: string;
+  nombre: string;
+  prefijo: string;
+  fichasPorDia: number;
+}
+
+export interface FechaCupo {
+  fecha: string;
+  cupo: number;
+  usadas: number;
+  libres: number;
+}
+
+export interface CuposFicha {
+  servicio: ServicioConFichas;
+  fechas: FechaCupo[];
+  sugerida: string | null; // la primera fecha con cupo libre
+}
+
+export interface ResumenFichas {
+  servicioId: string;
+  nombre: string;
+  prefijo: string;
+  cupo: number;
+  usadas: number;
+  libres: number;
+}
+
+export interface FichaNuevaInput {
+  servicioId: string;
+  fecha?: string;
+  nombre: string;
+  documento?: string | null;
+  telefono?: string | null;
+  referencia?: string | null;
 }

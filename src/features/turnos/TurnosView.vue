@@ -6,6 +6,7 @@ import AppButton from "@/components/ui/AppButton.vue";
 import AppInput from "@/components/ui/AppInput.vue";
 import AppSelect from "@/components/ui/AppSelect.vue";
 import AppToggle from "@/components/ui/AppToggle.vue";
+import { RUBRO } from "@/config/rubro";
 import { formatTime } from "@/lib/format";
 import { usePolling } from "@/lib/polling";
 import { useToastStore } from "@/stores/toast";
@@ -294,6 +295,13 @@ onMounted(async () => {
                   >
                     {{ etiquetaPrioridad[t.prioridad] }}
                   </span>
+                  <span
+                    v-if="t.ficha"
+                    class="badge badge-sm badge-soft badge-secondary ml-1 font-sans"
+                    :title="`Ficha ${t.ficha.codigo}`"
+                  >
+                    Ficha
+                  </span>
                 </td>
                 <td>{{ t.servicio.nombre }}</td>
                 <td>
@@ -355,7 +363,11 @@ onMounted(async () => {
             <option v-for="s in servicios" :key="s.id" :value="s.id">{{ s.nombre }}</option>
           </AppSelect>
           <AppInput v-model="nuevo.nombre" label="Nombre (opcional)" maxlength="100" />
-          <AppInput v-model="nuevo.estudiante" label="Estudiante (opcional)" maxlength="100" />
+          <AppInput
+            v-model="nuevo.estudiante"
+            :label="`${RUBRO.persona?.titulo ?? 'Referencia'} (opcional)`"
+            maxlength="100"
+          />
           <AppToggle
             v-model="nuevo.preferencial"
             label="Atención preferencial"
@@ -365,11 +377,11 @@ onMounted(async () => {
         </form>
 
         <form class="tarjeta space-y-3 p-4" novalidate @submit.prevent="checkin">
-          <h2 class="font-medium">Llegó con cita</h2>
+          <h2 class="font-medium">Llegó con cita o ficha</h2>
           <AppInput
             v-model="codigoCita"
-            label="Código de la cita"
-            placeholder="R-K7M2Q"
+            label="Código de la cita o ficha"
+            placeholder="R-K7M2Q o P-F012"
             autocomplete="off"
             class="font-mono uppercase"
           />
@@ -377,7 +389,8 @@ onMounted(async () => {
             Hacer check-in
           </AppButton>
           <p class="text-xs text-base-content/70">
-            Tiene prioridad sobre los turnos normales. La cita debe estar aprobada y ser de hoy.
+            Tiene prioridad sobre los turnos normales. La cita debe estar aprobada y ser de hoy; la
+            ficha debe ser de hoy (las fichas se atienden por número).
           </p>
         </form>
       </div>

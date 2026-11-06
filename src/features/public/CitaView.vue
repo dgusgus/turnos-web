@@ -5,6 +5,7 @@ import { parseApiError } from "@/api/errors";
 import type { CitaSeguimiento } from "@/api/types";
 import AppButton from "@/components/ui/AppButton.vue";
 import EstadoBadge from "@/features/citas/EstadoBadge.vue";
+import { capitalizar, RUBRO } from "@/config/rubro";
 import { formatDateTime } from "@/lib/format";
 import { getMisCitas, guardarMiCita, quitarMiCita } from "@/lib/misCitas";
 import { usePolling } from "@/lib/polling";
@@ -100,8 +101,8 @@ onMounted(cargar);
         </div>
 
         <p v-if="cita.estado === 'PENDIENTE'" class="alert alert-warning alert-soft text-sm">
-          El colegio todavía no responde. Esta página se actualiza sola; también puedes volver más
-          tarde con tu enlace.
+          {{ capitalizar(RUBRO.el) }} todavía no responde. Esta página se actualiza sola; también
+          puedes volver más tarde con tu enlace.
         </p>
         <p v-else-if="cita.estado === 'CONFIRMADA'" class="text-sm text-base-content/80">
           Llega unos minutos antes y lleva tu carnet de identidad.
@@ -121,9 +122,12 @@ onMounted(cargar);
             <dt class="text-base-content/70">A nombre de</dt>
             <dd class="font-medium">{{ cita.nombres }} {{ cita.apellidos }}</dd>
           </div>
-          <div>
-            <dt class="text-base-content/70">Estudiante</dt>
-            <dd class="font-medium">{{ cita.estudianteNombre }} · {{ cita.estudianteCurso }}</dd>
+          <div v-if="RUBRO.persona">
+            <dt class="text-base-content/70">{{ RUBRO.persona.titulo }}</dt>
+            <dd class="font-medium">
+              {{ cita.estudianteNombre
+              }}<template v-if="cita.estudianteCurso"> · {{ cita.estudianteCurso }}</template>
+            </dd>
           </div>
           <div class="sm:col-span-2">
             <dt class="text-base-content/70">Motivo</dt>

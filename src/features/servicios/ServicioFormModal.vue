@@ -26,6 +26,8 @@ const form = reactive({
   duracionMin: 15,
   permiteCita: true,
   requiereAprobacion: false,
+  usaFichas: false,
+  fichasPorDia: "20", // texto: el campo es un <input>
   activo: true,
 });
 const errors = ref<Record<string, string>>({});
@@ -51,6 +53,8 @@ watch(open, (isOpen) => {
     duracionMin: s?.duracionMin ?? 15,
     permiteCita: s?.permiteCita ?? true,
     requiereAprobacion: s?.requiereAprobacion ?? false,
+    usaFichas: s?.fichasPorDia != null,
+    fichasPorDia: String(s?.fichasPorDia ?? 20),
     activo: s?.activo ?? true,
   });
 });
@@ -59,6 +63,10 @@ async function submit() {
   const found: Record<string, string> = {};
   if (form.nombre.trim().length < 2) found.nombre = "Mínimo 2 caracteres";
   if (!/^[A-Za-z]{1,2}$/.test(form.prefijo.trim())) found.prefijo = "1 o 2 letras (A-Z)";
+  const cupo = Number(form.fichasPorDia);
+  if (form.usaFichas && !(Number.isInteger(cupo) && cupo >= 1 && cupo <= 500)) {
+    found.fichasPorDia = "Entre 1 y 500";
+  }
   errors.value = found;
   if (Object.keys(found).length > 0) return;
 
@@ -69,6 +77,7 @@ async function submit() {
     duracionMin: form.duracionMin,
     permiteCita: form.permiteCita,
     requiereAprobacion: form.requiereAprobacion,
+    fichasPorDia: form.usaFichas ? cupo : null,
     activo: form.activo,
   };
 
@@ -133,6 +142,21 @@ async function submit() {
           v-model="form.requiereAprobacion"
           label="El personal debe aprobar cada cita"
           hint="La cita queda «pendiente» hasta que un operador la apruebe o rechace."
+        />
+        <AppToggle
+          v-model="form.usaFichas"
+          label="Entrega fichas por día"
+          hint="Números con cupo limitado, sin hora: cuando se acaban, se entregan para otro día."
+        />
+        <AppInput
+          v-if="form.usaFichas"
+          v-model="form.fichasPorDia"
+          label="Fichas por día"
+          type="number"
+          min="1"
+          max="500"
+          inputmode="numeric"
+          :error="errors.fichasPorDia"
         />
         <AppToggle
           v-if="editando"

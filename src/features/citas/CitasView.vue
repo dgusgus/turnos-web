@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
+import { RouterLink } from "vue-router";
 import { parseApiError } from "@/api/errors";
 import type { CitaStaff, EstadoCita, PageMeta } from "@/api/types";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppPagination from "@/components/ui/AppPagination.vue";
+import { RUBRO } from "@/config/rubro";
 import { debounce } from "@/lib/debounce";
 import { formatDateTime } from "@/lib/format";
 import { usePolling } from "@/lib/polling";
@@ -90,7 +92,10 @@ onMounted(() => load());
   <section class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold tracking-tight">Citas</h1>
-      <AppButton variant="secondary" :loading="loading" @click="load()">Actualizar</AppButton>
+      <div class="flex gap-2">
+        <RouterLink to="/panel/citas/nueva"><AppButton>Nueva cita</AppButton></RouterLink>
+        <AppButton variant="secondary" :loading="loading" @click="load()">Actualizar</AppButton>
+      </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -118,7 +123,7 @@ onMounted(() => load());
           <tr>
             <th>Cita</th>
             <th>Persona</th>
-            <th>Estudiante y motivo</th>
+            <th>{{ RUBRO.persona?.titulo ?? "Solicitante" }} y motivo</th>
             <th>Estado</th>
             <th class="text-right">Acciones</th>
           </tr>
@@ -152,7 +157,9 @@ onMounted(() => load());
             <td class="max-w-64">
               <p>
                 {{ c.estudianteNombre }}
-                <span class="text-base-content/70">· {{ c.estudianteCurso }}</span>
+                <span v-if="c.estudianteCurso" class="text-base-content/70">
+                  · {{ c.estudianteCurso }}</span
+                >
               </p>
               <p class="text-xs text-base-content/70" :title="c.motivo">{{ c.motivo }}</p>
             </td>

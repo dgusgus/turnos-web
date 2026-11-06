@@ -20,15 +20,20 @@ onMounted(async () => {
 <template>
   <section class="space-y-4">
     <h1 class="text-2xl font-semibold tracking-tight">Hola, {{ auth.user?.nombre }}</h1>
-    <p class="text-base-content/80">
-      Sistema de gestión de turnos y citas. La cola de turnos se agrega en los siguientes pasos.
-    </p>
+    <p class="text-base-content/80">Sistema de gestión de turnos, citas y fichas.</p>
 
     <div class="grid gap-4 sm:grid-cols-2">
       <RouterLink to="/panel/turnos" class="tarjeta p-5 transition hover:border-primary">
         <h2 class="font-medium">Turnos de hoy</h2>
         <p class="mt-1 text-sm text-base-content/70">
           Llama al siguiente, genera turnos de mostrador y haz el check-in de las citas.
+        </p>
+      </RouterLink>
+
+      <RouterLink to="/panel/fichas" class="tarjeta p-5 transition hover:border-primary">
+        <h2 class="font-medium">Fichas</h2>
+        <p class="mt-1 text-sm text-base-content/70">
+          Entrega números con cupo por día; si se acaban, para el siguiente día disponible.
         </p>
       </RouterLink>
 

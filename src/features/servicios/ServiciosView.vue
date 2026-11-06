@@ -145,6 +145,11 @@ onMounted(load);
                 {{ s.descripcion }}
               </p>
               <p class="mt-1 text-xs text-base-content/70">{{ s.duracionMin }} min por cita</p>
+              <p v-if="s.fichasPorDia" class="mt-1">
+                <span class="badge badge-secondary badge-soft badge-sm">
+                  {{ s.fichasPorDia }} fichas por día
+                </span>
+              </p>
             </td>
             <td>
               <div class="flex flex-col items-start gap-1">

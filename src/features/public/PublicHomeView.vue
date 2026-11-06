@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
+import { RUBRO } from "@/config/rubro";
 
 const opciones = [
   {
@@ -25,8 +26,8 @@ const opciones = [
     <div class="space-y-3">
       <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Evita las filas</h1>
       <p class="max-w-xl text-base-content/80">
-        Reserva tu cita desde el celular y llega a la hora indicada. Si vienes al colegio sin cita,
-        pide tu turno en ventanilla: el personal te lo genera en el momento.
+        Reserva tu cita desde el celular y llega a la hora indicada. Si vienes a {{ RUBRO.el }} sin
+        cita, pide tu turno en ventanilla: el personal te lo genera en el momento.
       </p>
     </div>
 

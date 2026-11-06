@@ -99,6 +99,19 @@ export const router = createRouter({
           meta: { title: "Usuarios", roles: ["ADMIN"] },
         },
         {
+          path: "citas/nueva",
+          name: "cita-nueva",
+          component: () => import("@/features/public/ReservarView.vue"),
+          props: { personal: true },
+          meta: { title: "Nueva cita", roles: ["ADMIN", "OPERADOR"] },
+        },
+        {
+          path: "fichas",
+          name: "fichas",
+          component: () => import("@/features/fichas/FichasView.vue"),
+          meta: { title: "Fichas", roles: ["ADMIN", "OPERADOR"] },
+        },
+        {
           path: "turnos",
           name: "turnos",
           component: () => import("@/features/turnos/TurnosView.vue"),

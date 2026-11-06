@@ -2,11 +2,19 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { parseApiError } from "@/api/errors";
-import type { CitaCreada, Disponibilidad, Franja, ServicioPublico } from "@/api/types";
+import type {
+  CitaCreada,
+  CrearCitaInput,
+  Disponibilidad,
+  Franja,
+  ServicioPublico,
+} from "@/api/types";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppInput from "@/components/ui/AppInput.vue";
 import AppTextarea from "@/components/ui/AppTextarea.vue";
+import { citasApi } from "@/features/citas/citas.api";
 import EstadoBadge from "@/features/citas/EstadoBadge.vue";
+import { capitalizar, RUBRO } from "@/config/rubro";
 import { formatDateTime, formatDay, hoyISO, sumarDias } from "@/lib/format";
 import { guardarMiCita } from "@/lib/misCitas";
 import { useToastStore } from "@/stores/toast";
@@ -15,6 +23,10 @@ import { publicApi } from "./public.api";
 // Cuántos días adelante se puede reservar (igual que CITA_MAX_DIAS_ANTICIPACION de la API;
 // si el colegio lo cambia allá y no aquí, la API responde con un mensaje claro).
 const MAX_DIAS = 30;
+
+// `personal`: la usa el PERSONAL desde el panel para agendar a nombre de alguien. Es el mismo
+// formulario, pero sin el tope de citas del público y la cita queda confirmada.
+const props = defineProps<{ personal?: boolean }>();
 
 const router = useRouter();
 const toast = useToastStore();
@@ -91,9 +103,12 @@ function validar() {
   if (form.apellidos.trim().length < 2) e.apellidos = "Escribe tus apellidos";
   if (form.documento.replace(/[\s-]/g, "").length < 4) e.documento = "Escribe tu CI";
   if (form.telefono.replace(/[\s()-]/g, "").length < 7) e.telefono = "Escribe un teléfono válido";
-  if (form.estudianteNombre.trim().length < 3)
-    e.estudianteNombre = "Escribe el nombre del estudiante";
-  if (!form.estudianteCurso.trim()) e.estudianteCurso = "Escribe el curso";
+  // Si el rubro no tiene "persona atendida" (oficina), quien pide la cita es quien se atiende.
+  if (RUBRO.persona) {
+    if (form.estudianteNombre.trim().length < 3) e.estudianteNombre = RUBRO.persona.errorNombre;
+    if (RUBRO.persona.detalle && !form.estudianteCurso.trim())
+      e.estudianteCurso = RUBRO.persona.detalle.error;
+  }
   if (form.motivo.trim().length < 3) e.motivo = "Cuéntanos brevemente el motivo";
   errors.value = e;
   return Object.keys(e).length === 0;
@@ -103,24 +118,31 @@ async function reservar() {
   if (!servicio.value || !franja.value || !validar()) return;
   enviando.value = true;
   try {
-    const r = await publicApi.crearCita({
+    const enviar = (i: CrearCitaInput) =>
+      props.personal ? citasApi.crear(i) : publicApi.crearCita(i);
+    const r = await enviar({
       servicioId: servicio.value.id,
       inicio: franja.value.inicio,
       nombres: form.nombres,
       apellidos: form.apellidos,
       documento: form.documento,
       telefono: form.telefono,
-      estudianteNombre: form.estudianteNombre,
-      estudianteCurso: form.estudianteCurso,
+      estudianteNombre: RUBRO.persona
+        ? form.estudianteNombre
+        : `${form.nombres} ${form.apellidos}`.trim(),
+      estudianteCurso: RUBRO.persona?.detalle ? form.estudianteCurso : undefined,
       motivo: form.motivo,
     });
     resultado.value = r;
-    guardarMiCita({
-      token: r.token,
-      codigo: r.cita.codigo,
-      inicio: r.cita.inicio,
-      servicio: r.cita.servicio.nombre,
-    });
+    // Solo el público guarda "mis citas" en su navegador; el personal agenda para otros.
+    if (!props.personal) {
+      guardarMiCita({
+        token: r.token,
+        codigo: r.cita.codigo,
+        inicio: r.cita.inicio,
+        servicio: r.cita.servicio.nombre,
+      });
+    }
     window.scrollTo({ top: 0 });
   } catch (e) {
     const info = parseApiError(e);
@@ -187,8 +209,8 @@ onMounted(async () => {
         v-if="resultado.cita.estado === 'PENDIENTE'"
         class="mt-4 alert alert-warning alert-soft text-sm"
       >
-        El colegio debe aprobar esta cita. Vuelve a tu enlace o a «Mi cita» para ver si fue aprobada
-        o rechazada (y el motivo).
+        {{ capitalizar(RUBRO.el) }} debe aprobar esta cita. Vuelve a tu enlace o a «Mi cita» para
+        ver si fue aprobada o rechazada (y el motivo).
       </p>
       <p v-else class="mt-4 text-sm text-base-content/80">
         Llega unos minutos antes y lleva tu carnet de identidad.
@@ -196,8 +218,12 @@ onMounted(async () => {
     </div>
 
     <div class="space-y-3 tarjeta p-6">
-      <h2 class="font-medium">Guarda tu enlace</h2>
-      <p class="text-sm text-base-content/80">
+      <h2 class="font-medium">{{ personal ? "Enlace de la cita" : "Guarda tu enlace" }}</h2>
+      <p v-if="personal" class="text-sm text-base-content/80">
+        Entrega a la persona el código de la cita. El enlace es opcional: con él puede ver el estado
+        y cancelar. Si lo pierde, usa «Mi cita» con el código y su CI.
+      </p>
+      <p v-else class="text-sm text-base-content/80">
         Con este enlace ves el estado de tu cita y puedes cancelarla. No lo compartas: quien lo
         tenga puede cancelar tu cita. Si lo pierdes, usa «Mi cita» con tu código y tu CI.
       </p>
@@ -212,10 +238,15 @@ onMounted(async () => {
         <AppButton variant="secondary" @click="copiarEnlace">Copiar</AppButton>
       </div>
       <div class="flex flex-wrap gap-2 pt-1">
-        <RouterLink :to="{ name: 'cita', params: { token: resultado.token } }">
+        <RouterLink v-if="personal" to="/panel/citas">
+          <AppButton>Ver las citas</AppButton>
+        </RouterLink>
+        <RouterLink v-else :to="{ name: 'cita', params: { token: resultado.token } }">
           <AppButton>Ver mi cita</AppButton>
         </RouterLink>
-        <AppButton variant="ghost" @click="otra">Reservar otra</AppButton>
+        <AppButton variant="ghost" @click="otra">
+          {{ personal ? "Agendar otra" : "Reservar otra" }}
+        </AppButton>
       </div>
     </div>
   </section>
@@ -223,8 +254,13 @@ onMounted(async () => {
   <!-- RESERVAR -->
   <section v-else class="space-y-8">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight">Reservar una cita</h1>
-      <p class="mt-1 text-sm text-base-content/80">
+      <h1 class="text-2xl font-semibold tracking-tight">
+        {{ personal ? "Nueva cita" : "Reservar una cita" }}
+      </h1>
+      <p v-if="personal" class="mt-1 text-sm text-base-content/80">
+        Agenda a nombre de la persona. Queda confirmada y no tiene tope de citas por persona.
+      </p>
+      <p v-else class="mt-1 text-sm text-base-content/80">
         Sin cuenta ni contraseña. Máximo 2 citas vigentes por persona.
       </p>
     </div>
@@ -254,7 +290,7 @@ onMounted(async () => {
           <span class="font-medium">{{ s.nombre }}</span>
           <span class="mt-0.5 block text-xs text-base-content/70">
             {{ s.duracionMin }} min
-            <template v-if="s.requiereAprobacion"> · requiere aprobación del colegio</template>
+            <template v-if="s.requiereAprobacion"> · requiere aprobación {{ RUBRO.del }}</template>
           </span>
           <span v-if="s.descripcion" class="mt-1 block text-sm text-base-content/80">
             {{ s.descripcion }}
@@ -318,8 +354,8 @@ onMounted(async () => {
             </AppButton>
           </div>
           <p v-if="disp.servicio.requiereAprobacion" class="alert alert-warning alert-soft text-sm">
-            Este servicio requiere aprobación: tu cita quedará «pendiente» hasta que el colegio la
-            confirme.
+            Este servicio requiere aprobación: tu cita quedará «pendiente» hasta que
+            {{ RUBRO.el }} la confirme.
           </p>
         </template>
       </template>
@@ -358,17 +394,20 @@ onMounted(async () => {
           autocomplete="tel"
           :error="errors.telefono"
         />
-        <AppInput
-          v-model="form.estudianteNombre"
-          label="Nombre del estudiante"
-          :error="errors.estudianteNombre"
-        />
-        <AppInput
-          v-model="form.estudianteCurso"
-          label="Curso del estudiante"
-          placeholder="3ro B"
-          :error="errors.estudianteCurso"
-        />
+        <template v-if="RUBRO.persona">
+          <AppInput
+            v-model="form.estudianteNombre"
+            :label="RUBRO.persona.campoNombre"
+            :error="errors.estudianteNombre"
+          />
+          <AppInput
+            v-if="RUBRO.persona.detalle"
+            v-model="form.estudianteCurso"
+            :label="RUBRO.persona.detalle.etiqueta"
+            :placeholder="RUBRO.persona.detalle.placeholder"
+            :error="errors.estudianteCurso"
+          />
+        </template>
       </div>
 
       <AppTextarea

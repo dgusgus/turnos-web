@@ -142,3 +142,26 @@
     @apply rounded-box border border-base-300 bg-base-100 shadow-sm;
   }
 }
+
+/* IMPRESIÓN de la ficha: al imprimir se oculta toda la app y solo sale el elemento .imprimible. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .imprimible,
+  .imprimible * {
+    visibility: visible;
+  }
+  .imprimible {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 2px dashed #000;
+    box-shadow: none;
+    color: #000;
+    background: #fff;
+  }
+  .no-imprimir {
+    display: none !important;
+  }
+}
