@@ -42,6 +42,12 @@ export const router = createRouter({
           meta: { title: "Agenda del día" },
         },
         {
+          path: "turno/:codigo?",
+          name: "turno",
+          component: () => import("@/features/public/SeguirTurnoView.vue"),
+          meta: { title: "Mi turno" },
+        },
+        {
           path: "mi-cita",
           name: "mi-cita",
           component: () => import("@/features/public/ConsultaView.vue"),

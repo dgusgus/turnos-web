@@ -18,6 +18,11 @@ const opciones = [
     titulo: "Mi cita",
     texto: "Revisa si te aprobaron o rechazaron la cita, o cancélala.",
   },
+  {
+    to: "/turno",
+    titulo: "Seguir mi turno",
+    texto: "Mira cuántas personas faltan y si ya te llamaron, desde tu celular.",
+  },
 ];
 </script>
 
@@ -31,7 +36,7 @@ const opciones = [
       </p>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2">
       <RouterLink
         v-for="o in opciones"
         :key="o.to"

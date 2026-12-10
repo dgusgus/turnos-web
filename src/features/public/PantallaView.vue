@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import type { PantallaDatos } from "@/api/types";
+import AppQr from "@/components/ui/AppQr.vue";
 import { usePolling } from "@/lib/polling";
 import { activarAudio, anunciar, campanilla } from "@/lib/voz";
 import { publicApi } from "./public.api";
@@ -88,6 +89,8 @@ onUnmounted(() => {
   window.speechSynthesis?.cancel();
 });
 
+const urlSeguimiento = `${window.location.origin}/turno`;
+
 const horaTexto = computed(() =>
   hora.value.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" }),
 );
@@ -167,5 +170,13 @@ async function pantallaCompleta() {
     </div>
 
     <p v-else-if="!error" class="text-xl text-base-content/70">Cargando…</p>
+
+    <!-- Invitación a seguir el turno desde el celular -->
+    <footer class="flex items-center justify-center gap-4 text-base-content/70">
+      <AppQr :texto="urlSeguimiento" :tamano="88" />
+      <p class="max-w-xs text-sm lg:text-lg">
+        ¿Tienes un turno? Escanea y síguelo desde tu celular: verás cuántas personas faltan.
+      </p>
+    </footer>
   </main>
 </template>

@@ -8,6 +8,7 @@ import type {
   Disponibilidad,
   ItemResponse,
   PantallaDatos,
+  TurnoSeguimiento,
   ServicioPublico,
 } from "@/api/types";
 
@@ -15,6 +16,14 @@ import type {
 export const publicApi = {
   async pantalla() {
     const { data } = await http.get<ItemResponse<PantallaDatos>>("/public/pantalla");
+    return data.data;
+  },
+
+  // Seguimiento de un turno de HOY por su código ("A-007").
+  async seguimientoTurno(codigo: string) {
+    const { data } = await http.get<ItemResponse<TurnoSeguimiento>>(
+      `/public/turnos/${encodeURIComponent(codigo)}`,
+    );
     return data.data;
   },
 

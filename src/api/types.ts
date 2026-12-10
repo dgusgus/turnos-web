@@ -326,3 +326,18 @@ export interface FichaNuevaInput {
   telefono?: string | null;
   referencia?: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Seguir mi turno desde el celular (público). Solo posición y estado: nunca datos de personas.
+// ---------------------------------------------------------------------------
+
+export interface TurnoSeguimiento {
+  codigo: string; // "A-007"
+  estado: EstadoTurno;
+  servicio: string;
+  ventanilla: string | null; // a dónde ir (solo si ya lo llamaron o lo atienden)
+  delante: number | null; // personas esperando antes que tú (null si ya no esperas)
+  esperaMin: number | null; // estimación aproximada en minutos
+  enAtencion: { codigo: string; ventanilla: string | null }[]; // lo que se atiende ahora en este servicio
+  llamadoEn: string | null;
+}

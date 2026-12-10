@@ -11,6 +11,7 @@ const links = [
   { to: "/reservar", label: "Reservar cita" },
   { to: "/agenda", label: "Agenda del día" },
   { to: "/mi-cita", label: "Mi cita" },
+  { to: "/turno", label: "Mi turno" },
 ];
 </script>
 

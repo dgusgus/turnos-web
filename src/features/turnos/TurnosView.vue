@@ -5,6 +5,7 @@ import type { PrioridadTurno, Turno, Ventanilla } from "@/api/types";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppInput from "@/components/ui/AppInput.vue";
 import AppSelect from "@/components/ui/AppSelect.vue";
+import AppQr from "@/components/ui/AppQr.vue";
 import AppToggle from "@/components/ui/AppToggle.vue";
 import { RUBRO } from "@/config/rubro";
 import { formatTime } from "@/lib/format";
@@ -110,6 +111,10 @@ const servicios = computed(() => {
   return [...new Map(lista.map((s) => [s.id, s])).values()];
 });
 const ultimoGenerado = ref<Turno | null>(null);
+
+// A dónde lleva el QR del ticket: la página pública de seguimiento de ese turno.
+const urlSeguimiento = (codigo: string) => `${window.location.origin}/turno/${codigo}`;
+const imprimirTicket = () => window.print();
 
 // La pantalla pública detecta el nuevo `llamadoEn` y vuelve a sonar.
 const rellamar = (t: Turno) =>
@@ -344,16 +349,23 @@ onMounted(async () => {
 
       <!-- COLUMNA LATERAL: generar turno y check-in -->
       <div class="space-y-5">
-        <div
-          v-if="ultimoGenerado"
-          class="alert alert-success alert-soft flex-col items-start gap-0"
-          role="status"
-        >
-          <span class="text-xs">Entrega este turno:</span>
-          <span class="font-mono text-4xl font-semibold tracking-wider">
+        <!-- El ticket: se ve en pantalla y es lo único que sale al imprimir (ver style.css) -->
+        <div v-if="ultimoGenerado" class="tarjeta imprimible p-4 text-center" role="status">
+          <p class="text-xs text-base-content/70">Entrega este turno:</p>
+          <p class="font-mono text-5xl font-semibold tracking-wider text-primary">
             {{ ultimoGenerado.codigo }}
-          </span>
-          <span class="text-xs">{{ ultimoGenerado.servicio.nombre }}</span>
+          </p>
+          <p class="text-sm">{{ ultimoGenerado.servicio.nombre }}</p>
+          <div class="mt-3 flex flex-col items-center gap-1">
+            <AppQr :texto="urlSeguimiento(ultimoGenerado.codigo)" :tamano="120" />
+            <p class="text-xs text-base-content/70">
+              Escanea para seguir tu turno desde el celular
+            </p>
+          </div>
+          <div class="mt-3 flex justify-center gap-2 no-imprimir">
+            <AppButton size="sm" @click="imprimirTicket">Imprimir</AppButton>
+            <AppButton size="sm" variant="ghost" @click="ultimoGenerado = null">Cerrar</AppButton>
+          </div>
         </div>
 
         <form class="tarjeta space-y-3 p-4" novalidate @submit.prevent="generar">
