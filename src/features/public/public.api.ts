@@ -1,4 +1,5 @@
 import { http } from "@/api/http";
+import { cabeceraCaptcha } from "@/lib/captcha";
 import type {
   Agenda,
   CitaCreada,
@@ -7,9 +8,11 @@ import type {
   CrearCitaInput,
   Disponibilidad,
   ItemResponse,
+  ListaEsperaUnida,
   PantallaDatos,
   TurnoSeguimiento,
   ServicioPublico,
+  UnirseListaEsperaInput,
 } from "@/api/types";
 
 // API PÚBLICA: no necesita sesión. Es lo que usa la gente que viene a pedir una cita.
@@ -49,8 +52,11 @@ export const publicApi = {
     return data.data;
   },
 
-  async crearCita(input: CrearCitaInput) {
-    const { data } = await http.post<ItemResponse<CitaCreada>>("/public/citas", input);
+  // `captchaToken`: solo lo exige la API si tiene captcha activado (cabecera X-Captcha-Token).
+  async crearCita(input: CrearCitaInput, captchaToken?: string) {
+    const { data } = await http.post<ItemResponse<CitaCreada>>("/public/citas", input, {
+      headers: cabeceraCaptcha(captchaToken),
+    });
     return data.data;
   },
 
@@ -70,6 +76,25 @@ export const publicApi = {
   async cancelar(token: string) {
     const { data } = await http.post<ItemResponse<CitaSeguimiento>>(
       `/public/citas/${token}/cancelar`,
+    );
+    return data.data;
+  },
+
+  // Cambiar el horario con el enlace secreto. Conserva el mismo código y enlace.
+  async reprogramar(token: string, inicio: string) {
+    const { data } = await http.post<ItemResponse<CitaSeguimiento>>(
+      `/public/citas/${token}/reprogramar`,
+      { inicio },
+    );
+    return data.data;
+  },
+
+  // Anotarse en la lista de espera de un día completo.
+  async unirseListaEspera(input: UnirseListaEsperaInput, captchaToken?: string) {
+    const { data } = await http.post<ItemResponse<ListaEsperaUnida>>(
+      "/public/lista-espera",
+      input,
+      { headers: cabeceraCaptcha(captchaToken) },
     );
     return data.data;
   },

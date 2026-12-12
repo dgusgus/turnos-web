@@ -2,8 +2,9 @@
 import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { parseApiError } from "@/api/errors";
-import type { CitaSeguimiento } from "@/api/types";
+import type { CitaSeguimiento, Franja } from "@/api/types";
 import AppButton from "@/components/ui/AppButton.vue";
+import SelectorHorario from "@/components/SelectorHorario.vue";
 import EstadoBadge from "@/features/citas/EstadoBadge.vue";
 import { capitalizar, RUBRO } from "@/config/rubro";
 import { formatDateTime } from "@/lib/format";
@@ -51,6 +52,42 @@ async function cancelar() {
     await cargar();
   } finally {
     cancelando.value = false;
+  }
+}
+
+// --- Cambiar el horario (mismo código y mismo enlace; solo se mueve la hora) ---
+const cambiando = ref(false);
+const nuevaFranja = ref<Franja | null>(null);
+const guardandoCambio = ref(false);
+
+function abrirCambio() {
+  nuevaFranja.value = null;
+  cambiando.value = true;
+}
+
+async function confirmarCambio() {
+  if (!nuevaFranja.value) return;
+  guardandoCambio.value = true;
+  try {
+    cita.value = await publicApi.reprogramar(token.value, nuevaFranja.value.inicio);
+    toast.success("Horario cambiado");
+    cambiando.value = false;
+    nuevaFranja.value = null;
+    // Si la cita estaba guardada en este dispositivo, se actualiza la hora que recuerda
+    if (guardada.value) {
+      guardarMiCita({
+        token: token.value,
+        codigo: cita.value.codigo,
+        inicio: cita.value.inicio,
+        servicio: cita.value.servicio.nombre,
+      });
+    }
+  } catch (e) {
+    toast.error(parseApiError(e).message);
+    // La hora pudo ocuparse mientras elegías: se vuelve a cargar para ver el estado real
+    await cargar();
+  } finally {
+    guardandoCambio.value = false;
   }
 }
 
@@ -136,7 +173,40 @@ onMounted(cargar);
         </dl>
       </div>
 
+      <!-- Cambiar horario -->
+      <div v-if="cambiando" class="space-y-4 tarjeta p-6">
+        <div>
+          <h2 class="font-medium">Elige tu nuevo horario</h2>
+          <p class="text-sm text-base-content/70">
+            Tu código y tu enlace no cambian. Te
+            {{
+              cita.reprogramacionesRestantes === 1
+                ? "queda 1 cambio"
+                : `quedan ${cita.reprogramacionesRestantes} cambios`
+            }}.
+          </p>
+        </div>
+        <SelectorHorario
+          v-model="nuevaFranja"
+          :servicio-id="cita.servicioId"
+          :fecha-inicial="cita.inicio.slice(0, 10)"
+          :actual="cita.inicio"
+        />
+        <div v-if="nuevaFranja" class="alert text-sm">
+          {{ cita.servicio.nombre }} · {{ formatDateTime(nuevaFranja.inicio) }}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <AppButton :disabled="!nuevaFranja" :loading="guardandoCambio" @click="confirmarCambio">
+            Confirmar cambio
+          </AppButton>
+          <AppButton variant="ghost" @click="cambiando = false">No cambiar</AppButton>
+        </div>
+      </div>
+
       <div class="flex flex-wrap gap-2">
+        <AppButton v-if="cita.puedeReprogramar && !cambiando" @click="abrirCambio">
+          Cambiar horario
+        </AppButton>
         <AppButton
           v-if="cita.puedeCancelar"
           variant="danger"

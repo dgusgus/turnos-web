@@ -7,8 +7,10 @@ import type {
   CrearCitaInput,
   Disponibilidad,
   Franja,
+  ListaEsperaUnida,
   ServicioPublico,
 } from "@/api/types";
+import CaptchaTurnstile from "@/components/CaptchaTurnstile.vue";
 import AppButton from "@/components/ui/AppButton.vue";
 import AppInput from "@/components/ui/AppInput.vue";
 import AppTextarea from "@/components/ui/AppTextarea.vue";
@@ -16,6 +18,7 @@ import { citasApi } from "@/features/citas/citas.api";
 import EstadoBadge from "@/features/citas/EstadoBadge.vue";
 import { capitalizar, RUBRO } from "@/config/rubro";
 import { formatDateTime, formatDay, hoyISO, sumarDias } from "@/lib/format";
+import { CAPTCHA_ACTIVO } from "@/lib/captcha";
 import { guardarMiCita } from "@/lib/misCitas";
 import { useToastStore } from "@/stores/toast";
 import { publicApi } from "./public.api";
@@ -30,6 +33,22 @@ const props = defineProps<{ personal?: boolean }>();
 
 const router = useRouter();
 const toast = useToastStore();
+
+// Captcha: solo el PÚBLICO lo resuelve (el personal ya inició sesión).
+// El token sirve para UN envío: tras cada intento se pide uno nuevo con reset().
+const captchaToken = ref<string | null>(null);
+const captchaRef = ref<InstanceType<typeof CaptchaTurnstile> | null>(null);
+const exigeCaptcha = computed(() => CAPTCHA_ACTIVO && !props.personal);
+
+// true si se puede enviar; si falta el captcha avisa y corta.
+function captchaListo() {
+  if (!exigeCaptcha.value || captchaToken.value) return true;
+  toast.error("Marca la verificación de seguridad antes de continuar");
+  return false;
+}
+function renovarCaptcha() {
+  if (exigeCaptcha.value) captchaRef.value?.reset();
+}
 
 const hoy = hoyISO();
 const maxFecha = sumarDias(hoy, MAX_DIAS);
@@ -73,8 +92,22 @@ async function cargarDisp() {
   }
 }
 
+// LISTA DE ESPERA: si el día está completo (hay franjas pero ninguna libre), se ofrece anotarse.
+// Solo para el público: el personal usa el panel «Lista de espera».
+const modoEspera = ref(false);
+const esperaResultado = ref<ListaEsperaUnida | null>(null);
+const diaCompleto = computed(
+  () =>
+    !props.personal &&
+    !!disp.value &&
+    !disp.value.cerrado &&
+    disp.value.franjas.length > 0 &&
+    libres.value === 0,
+);
+
 watch([servicioId, fecha], () => {
   franja.value = null;
+  modoEspera.value = false;
   void cargarDisp();
 });
 
@@ -114,24 +147,60 @@ function validar() {
   return Object.keys(e).length === 0;
 }
 
+// Los datos de la persona, iguales para reservar y para anotarse en la lista de espera.
+const datosPersona = () => ({
+  nombres: form.nombres,
+  apellidos: form.apellidos,
+  documento: form.documento,
+  telefono: form.telefono,
+  estudianteNombre: RUBRO.persona
+    ? form.estudianteNombre
+    : `${form.nombres} ${form.apellidos}`.trim(),
+  estudianteCurso: RUBRO.persona?.detalle ? form.estudianteCurso : undefined,
+  motivo: form.motivo,
+});
+
+async function anotarse() {
+  if (!servicio.value || !modoEspera.value || !validar() || !captchaListo()) return;
+  enviando.value = true;
+  try {
+    esperaResultado.value = await publicApi.unirseListaEspera(
+      {
+        servicioId: servicio.value.id,
+        fecha: fecha.value,
+        ...datosPersona(),
+      },
+      captchaToken.value ?? undefined,
+    );
+    window.scrollTo({ top: 0 });
+  } catch (e) {
+    const info = parseApiError(e);
+    errors.value = info.fieldErrors;
+    toast.error(info.message);
+    void cargarDisp(); // quizá se liberó una hora: se actualiza la lista
+  } finally {
+    renovarCaptcha();
+    enviando.value = false;
+  }
+}
+
+function volverDeEspera() {
+  esperaResultado.value = null;
+  modoEspera.value = false;
+  Object.assign(form, { motivo: "" });
+  void cargarDisp();
+}
+
 async function reservar() {
-  if (!servicio.value || !franja.value || !validar()) return;
+  if (!servicio.value || !franja.value || !validar() || !captchaListo()) return;
   enviando.value = true;
   try {
     const enviar = (i: CrearCitaInput) =>
-      props.personal ? citasApi.crear(i) : publicApi.crearCita(i);
+      props.personal ? citasApi.crear(i) : publicApi.crearCita(i, captchaToken.value ?? undefined);
     const r = await enviar({
       servicioId: servicio.value.id,
       inicio: franja.value.inicio,
-      nombres: form.nombres,
-      apellidos: form.apellidos,
-      documento: form.documento,
-      telefono: form.telefono,
-      estudianteNombre: RUBRO.persona
-        ? form.estudianteNombre
-        : `${form.nombres} ${form.apellidos}`.trim(),
-      estudianteCurso: RUBRO.persona?.detalle ? form.estudianteCurso : undefined,
-      motivo: form.motivo,
+      ...datosPersona(),
     });
     resultado.value = r;
     // Solo el público guarda "mis citas" en su navegador; el personal agenda para otros.
@@ -150,6 +219,7 @@ async function reservar() {
     toast.error(info.message);
     void cargarDisp(); // la hora pudo ocuparse: se actualiza la lista
   } finally {
+    renovarCaptcha();
     enviando.value = false;
   }
 }
@@ -189,8 +259,26 @@ onMounted(async () => {
 </script>
 
 <template>
+  <!-- ANOTADO EN LA LISTA DE ESPERA -->
+  <section v-if="esperaResultado" class="mx-auto max-w-xl space-y-5">
+    <div class="tarjeta p-6">
+      <p class="text-sm font-medium text-base-content/70">Lista de espera</p>
+      <p class="mt-2 text-2xl font-semibold text-primary">
+        Estás anotado, lugar n.° {{ esperaResultado.posicion }}
+      </p>
+      <p class="mt-1 text-sm text-base-content/80">
+        {{ esperaResultado.servicio.nombre }} · {{ formatDay(esperaResultado.fecha) }}
+      </p>
+      <p class="mt-4 alert alert-warning alert-soft text-sm">
+        Esto <strong>no es una cita</strong>. Si alguien cancela y se libera un horario ese día,
+        {{ RUBRO.el }} te llamará al teléfono que dejaste. Mientras tanto, puedes reservar otro día.
+      </p>
+    </div>
+    <AppButton variant="secondary" @click="volverDeEspera">Ver otros días</AppButton>
+  </section>
+
   <!-- ÉXITO -->
-  <section v-if="resultado" class="mx-auto max-w-xl space-y-5">
+  <section v-else-if="resultado" class="mx-auto max-w-xl space-y-5">
     <div class="tarjeta p-6">
       <p class="text-sm font-medium text-base-content/70">
         {{ resultado.cita.estado === "PENDIENTE" ? "Solicitud enviada" : "¡Cita confirmada!" }}
@@ -353,6 +441,17 @@ onMounted(async () => {
               {{ f.hora }}
             </AppButton>
           </div>
+          <div v-if="diaCompleto && !modoEspera" class="alert alert-info alert-soft text-sm">
+            <div class="space-y-2">
+              <p>
+                <strong>Este día está completo.</strong> Elige otro día, o anótate en la lista de
+                espera: si alguien cancela, {{ RUBRO.el }} te llama para ofrecerte esa hora.
+              </p>
+              <AppButton size="sm" @click="modoEspera = true"
+                >Anotarme en la lista de espera</AppButton
+              >
+            </div>
+          </div>
           <p v-if="disp.servicio.requiereAprobacion" class="alert alert-warning alert-soft text-sm">
             Este servicio requiere aprobación: tu cita quedará «pendiente» hasta que
             {{ RUBRO.el }} la confirme.
@@ -362,7 +461,12 @@ onMounted(async () => {
     </div>
 
     <!-- 3 -->
-    <form v-if="servicio && franja" class="space-y-4" novalidate @submit.prevent="reservar">
+    <form
+      v-if="servicio && (franja || modoEspera)"
+      class="space-y-4"
+      novalidate
+      @submit.prevent="modoEspera ? anotarse() : reservar()"
+    >
       <h2 class="font-medium"><span class="text-primary">3.</span> Tus datos</h2>
 
       <div class="grid gap-4 sm:grid-cols-2">
@@ -418,11 +522,23 @@ onMounted(async () => {
         :error="errors.motivo"
       />
 
-      <div class="alert text-sm">{{ servicio.nombre }} · {{ formatDateTime(franja.inicio) }}</div>
+      <div v-if="modoEspera" class="alert alert-info alert-soft text-sm">
+        Lista de espera · {{ servicio.nombre }} · {{ formatDay(fecha) }}
+      </div>
+      <div v-else-if="franja" class="alert text-sm">
+        {{ servicio.nombre }} · {{ formatDateTime(franja.inicio) }}
+      </div>
 
-      <AppButton type="submit" class="w-full sm:w-auto" :loading="enviando">
-        Reservar cita
-      </AppButton>
+      <CaptchaTurnstile v-if="exigeCaptcha" ref="captchaRef" v-model="captchaToken" />
+
+      <div class="flex flex-wrap gap-2">
+        <AppButton type="submit" class="w-full sm:w-auto" :loading="enviando">
+          {{ modoEspera ? "Anotarme en la lista de espera" : "Reservar cita" }}
+        </AppButton>
+        <AppButton v-if="modoEspera" variant="ghost" @click="modoEspera = false"
+          >Cancelar</AppButton
+        >
+      </div>
     </form>
   </section>
 </template>

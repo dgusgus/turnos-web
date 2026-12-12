@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_LOCALE?: string;
   readonly VITE_TIMEZONE?: string;
   readonly VITE_POLL_SECONDS?: string;
+  readonly VITE_TURNSTILE_SITE_KEY?: string;
 }
 
 interface ImportMeta {

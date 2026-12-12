@@ -105,12 +105,15 @@ export interface CitaConsulta {
 
 // Quien tiene el enlace secreto.
 export interface CitaSeguimiento extends CitaConsulta {
+  servicioId: string;
   nombres: string;
   apellidos: string;
   estudianteNombre: string;
   estudianteCurso: string;
   motivo: string;
   puedeCancelar: boolean;
+  puedeReprogramar: boolean;
+  reprogramacionesRestantes: number;
 }
 
 export interface CrearCitaInput {
@@ -340,4 +343,79 @@ export interface TurnoSeguimiento {
   esperaMin: number | null; // estimación aproximada en minutos
   enAtencion: { codigo: string; ventanilla: string | null }[]; // lo que se atiende ahora en este servicio
   llamadoEn: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Reportes (solo ADMIN)
+// ---------------------------------------------------------------------------
+
+export interface ReporteTurnos {
+  total: number;
+  finalizados: number;
+  noSePresento: number;
+  cancelados: number;
+  esperaPromedioMin: number | null;
+  esperaP90Min: number | null;
+  atencionPromedioMin: number | null;
+}
+
+export interface Reporte {
+  rango: { desde: string; hasta: string };
+  turnos: ReporteTurnos;
+  citas: {
+    total: number;
+    atendidas: number;
+    noAsistio: number;
+    canceladas: number;
+    rechazadas: number;
+    tasaAusenciaPct: number | null;
+  };
+  fichas: { total: number; atendidas: number; noAsistio: number };
+  porDia: { fecha: string; turnos: number; finalizados: number; noSePresento: number }[];
+  porHora: { hora: number; turnos: number }[];
+  porServicio: (ReporteTurnos & { servicioId: string; nombre: string })[];
+  porVentanilla: {
+    ventanillaId: string;
+    nombre: string;
+    atendidos: number;
+    atencionPromedioMin: number | null;
+  }[];
+}
+
+export interface ReporteParams {
+  desde?: string;
+  hasta?: string;
+  servicioId?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Lista de espera
+// ---------------------------------------------------------------------------
+
+export type EstadoListaEspera = "ESPERANDO" | "ASIGNADA" | "CANCELADA" | "VENCIDA";
+
+// Anotarse: los datos de una cita, pero con el DÍA que quería en vez de una hora.
+export type UnirseListaEsperaInput = Omit<CrearCitaInput, "inicio"> & { fecha: string };
+
+export interface ListaEsperaUnida {
+  posicion: number; // 1 = el primero en recibir una hora que se libere
+  fecha: string;
+  servicio: { nombre: string };
+}
+
+// Vista del PERSONAL (incluye CI y teléfono para poder llamar a la persona).
+export interface ListaEsperaItem {
+  id: string;
+  estado: EstadoListaEspera;
+  fecha: string;
+  servicio: { id: string; nombre: string };
+  nombres: string;
+  apellidos: string;
+  documento: string;
+  telefono: string;
+  estudianteNombre: string;
+  estudianteCurso: string;
+  motivo: string;
+  creadoEn: string;
+  horariosLibres: number; // horas libres ese día: si es > 0, ya se le puede ofrecer una
 }
