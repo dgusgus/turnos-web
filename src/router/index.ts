@@ -99,6 +99,12 @@ export const router = createRouter({
           meta: { title: "Citas", roles: ["ADMIN", "OPERADOR"] },
         },
         {
+          path: "lista-espera",
+          name: "lista-espera",
+          component: () => import("@/features/lista-espera/ListaEsperaView.vue"),
+          meta: { title: "Lista de espera", roles: ["ADMIN", "OPERADOR"] },
+        },
+        {
           path: "users",
           name: "users",
           component: () => import("@/features/users/UsersView.vue"),
@@ -128,6 +134,12 @@ export const router = createRouter({
           name: "ventanillas",
           component: () => import("@/features/ventanillas/VentanillasView.vue"),
           meta: { title: "Ventanillas", roles: ["ADMIN"] },
+        },
+        {
+          path: "reportes",
+          name: "reportes",
+          component: () => import("@/features/reportes/ReportesView.vue"),
+          meta: { title: "Reportes", roles: ["ADMIN"] },
         },
         {
           path: "servicios",
